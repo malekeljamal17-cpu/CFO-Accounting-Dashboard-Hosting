@@ -1055,7 +1055,11 @@ async function loadStateFromSupabase() {
 async function syncAllToSupabase() {
   if (!SUPABASE_ENABLED) return;
   const ops = SB_TABLES.map(cfg => {
-    if (cfg.singleton) return sb.from(cfg.table).update(recordToSnake(state[cfg.key])).eq("id", 1);
+    if (cfg.singleton) {
+      const payload = Object.assign({}, state[cfg.key]);
+      if (cfg.key === "settings") delete payload.authorizedActors;
+      return sb.from(cfg.table).update(recordToSnake(payload)).eq("id", 1);
+    }
     const rows = state[cfg.key];
     if (!rows.length) return Promise.resolve({
       error: null
